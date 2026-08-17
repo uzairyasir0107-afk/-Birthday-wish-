@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Happy Birthday Moti 🎂</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@600;800&family=Great+Vibes&family=Montserrat:wght@500;700;800&display=swap');
+
+*{box-sizing:border-box}
+html,body{margin:0;width:100%;height:100%;overflow:hidden}
+body{
+  background:#02010b;
+  color:#fff;
+  font-family:Montserrat,sans-serif;
+}
+canvas{position:fixed;inset:0;width:100%;height:100%;z-index:0}
+.overlay{
+  position:fixed;inset:0;z-index:2;display:flex;align-items:center;justify-content:center;
+  text-align:center;padding:24px;pointer-events:none;
+  background:radial-gradient(circle at center,rgba(30,10,60,.15),rgba(0,0,0,.5));
+}
+.content{max-width:900px}
+.line{
+  opacity:0;transform:translateY(28px) scale(.96);
+  text-shadow:0 0 12px rgba(255,255,255,.55),0 0 30px rgba(255,90,210,.35);
+  transition:opacity 1.2s ease,transform 1.2s ease;
+}
+.line.show{opacity:1;transform:none}
+.small{font-size:clamp(18px,4vw,32px);letter-spacing:5px;font-weight:700}
+.script{font-family:"Great Vibes",cursive;font-size:clamp(42px,10vw,92px)}
+.main{
+  font-family:Cinzel,serif;font-size:clamp(38px,9vw,92px);
+  font-weight:800;letter-spacing:2px;
+}
+.name{
+  font-family:Cinzel,serif;font-size:clamp(58px,15vw,150px);
+  font-weight:800;letter-spacing:8px;
+  background:linear-gradient(90deg,#fff,#ffd2f6,#fff1a8,#fff);
+  -webkit-background-clip:text;background-clip:text;color:transparent;
+  text-shadow:none;
+  filter:drop-shadow(0 0 15px rgba(255,110,220,.8)) drop-shadow(0 0 35px rgba(255,200,80,.45));
+}
+.sub{font-size:clamp(15px,3.5vw,25px);letter-spacing:3px;margin-top:8px}
+.hint{
+  position:fixed;bottom:25px;left:50%;transform:translateX(-50%);
+  z-index:3;font-size:12px;letter-spacing:2px;opacity:.45;
+}
+.flash{
+  position:fixed;inset:0;background:#fff;z-index:4;opacity:0;pointer-events:none;
+}
+</style>
+</head>
+<body>
+<canvas id="fireworks"></canvas>
+<div class="flash" id="flash"></div>
+
+<div class="overlay">
+  <div class="content">
+    <div class="line small" id="l1">✨ A SPECIAL DAY... ✨</div>
+    <div class="line script" id="l2">is here to celebrate</div>
+    <div class="line main" id="l3">HAPPY BIRTHDAY</div>
+    <div class="line script" id="l4">to someone truly special</div>
+    <div class="line name" id="l5">MOTI</div>
+    <div class="line sub" id="l6">🎂 May your day shine brighter than the fireworks ✨</div>
+  </div>
+</div>
+<div class="hint">TURN UP THE SOUND 🔊 • ENJOY THE SHOW</div>
+
+<script>
+const canvas=document.getElementById("fireworks");
+const ctx=canvas.getContext("2d");
+let W,H,dpr,rockets=[],particles=[],running=true;
+
+function resize(){
+  dpr=Math.min(devicePixelRatio||1,2);
+  W=innerWidth; H=innerHeight;
+  canvas.width=W*dpr; canvas.height=H*dpr;
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+}
+addEventListener("resize",resize); resize();
+
+const rand=(a,b)=>Math.random()*(b-a)+a;
+
+class Rocket{
+  constructor(x=rand(W*.12,W*.88),targetY=rand(H*.12,H*.55)){
+    this.x=x; this.y=H+10; this.tx=x; this.ty=targetY;
+    this.vy=rand(-10,-13); this.vx=rand(-.7,.7);
+    this.hue=rand(0,360); this.trail=[];
+  }
+  update(){
+    this.trail.push([this.x,this.y]);
+    if(this.trail.length>9)this.trail.shift();
+    this.x+=this.vx; this.y+=this.vy; this.vy+=.09;
+    if(this.y<=this.ty){explode(this.x,this.y,this.hue);return false}
+    return true;
+  }
+  draw(){
+    ctx.beginPath();
+    ctx.strokeStyle=`hsla(${this.hue},100%,75%,.55)`;
+    ctx.lineWidth=2;
+    for(let i=0;i<this.trail.length;i++){
+      const p=this.trail[i];
+      if(i===0)ctx.moveTo(p[0],p[1]);else ctx.lineTo(p[0],p[1]);
+    }
+    ctx.stroke();
+    ctx.beginPath();ctx.arc(this.x,this.y,2.2,0,Math.PI*2);
+    ctx.fillStyle=`hsl(${this.hue},100%,85%)`;ctx.fill();
+  }
+}
+
+function explode(x,y,hue){
+  const count=innerWidth<600?95:150;
+  for(let i=0;i<count;i++){
+    const a=Math.random()*Math.PI*2;
+    const speed=rand(1.5,7.5);
+    particles.push({
+      x,y,vx:Math.cos(a)*speed,vy:Math.sin(a)*speed,
+      life:1,max:rand(55,105),size:rand(1,3.2),
+      hue:hue+rand(-25,25),gravity:.055,drag:.985,
+      sparkle:Math.random()<.18
+    });
+  }
+  const f=document.getElementById("flash");
+  f.style.opacity=".18"; setTimeout(()=>f.style.opacity="0",45);
+}
+
+function loop(){
+  ctx.fillStyle="rgba(2,1,11,.20)";
+  ctx.fillRect(0,0,W,H);
+
+  if(running && Math.random()<.065) rockets.push(new Rocket());
+
+  rockets=rockets.filter(r=>{
+    const alive=r.update(); if(alive)r.draw(); return alive;
+  });
+
+  particles=particles.filter(p=>{
+    p.vx*=p.drag;p.vy=p.vy*p.drag+p.gravity;
+    p.x+=p.vx;p.y+=p.vy;p.life-=1/p.max;
+    if(p.life<=0)return false;
+    ctx.beginPath();
+    ctx.arc(p.x,p.y,p.size*(.45+p.life),0,Math.PI*2);
+    ctx.fillStyle=`hsla(${p.hue},100%,${p.sparkle?92:68}%,${Math.max(0,p.life)})`;
+    ctx.fill();
+    return true;
+  });
+  requestAnimationFrame(loop);
+}
+loop();
+
+function show(id,delay){
+  setTimeout(()=>document.getElementById(id).classList.add("show"),delay);
+}
+
+// Opening fireworks first
+for(let i=0;i<7;i++) setTimeout(()=>rockets.push(new Rocket()),i*260);
+
+show("l1",4200);
+show("l2",5900);
+show("l3",7600);
+show("l4",9600);
+show("l5",11200);
+show("l6",13100);
+
+// Big finale
+setTimeout(()=>{
+  for(let i=0;i<18;i++){
+    setTimeout(()=>rockets.push(new Rocket(rand(W*.08,W*.92),rand(H*.08,H*.62))),i*130);
+  }
+},13200);
+
+// Keep fireworks going
+setInterval(()=>{
+  if(document.hidden)return;
+  const n=innerWidth<600?1:2;
+  for(let i=0;i<n;i++)rockets.push(new Rocket());
+},850);
+
+// Tap/click anywhere for extra fireworks
+addEventListener("pointerdown",e=>{
+  for(let i=0;i<5;i++)rockets.push(new Rocket(e.clientX+rand(-90,90),e.clientY+rand(-90,90)));
+});
+</script>
+</body>
+</html>
